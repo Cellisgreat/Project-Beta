@@ -45,7 +45,8 @@ export default function Auth({ kind }) {
     [show, setShow] = useState(false),
     [next, setNext] = useState("/dashboard"),
     [message, setMessage] = useState(""),
-    [ready, setReady] = useState(kind !== "reset");
+    [ready, setReady] = useState(kind !== "reset"),
+    [leaving, setLeaving] = useState(false);
   const [title, sub, side, submit] = copy[kind],
     signup = kind === "signup",
     login = kind === "login",
@@ -81,6 +82,28 @@ export default function Auth({ kind }) {
       .catch(() => {});
     return () => controller.abort();
   }, [login, signup]);
+  useEffect(() => {
+    if (!login && !signup) return;
+    let active = true;
+    async function leaveIfSignedIn() {
+      const { data } = await db.auth.getUser();
+      if (active && data?.user) {
+        setLeaving(true);
+        location.replace(
+          destination(new URLSearchParams(location.search).get("next")),
+        );
+      }
+    }
+    leaveIfSignedIn();
+    const onShow = (e) => {
+      if (e.persisted) leaveIfSignedIn();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [login, signup]);
   function authUrl(page) {
     return "/" + page + "?next=" + encodeURIComponent(next);
   }
@@ -106,7 +129,7 @@ export default function Auth({ kind }) {
     await run(async () => {
       if (login) {
         await result(db.auth.signInWithPassword({ email: address, password }));
-        location.assign(next);
+        location.replace(next);
         return;
       }
       if (signup) {
@@ -123,7 +146,7 @@ export default function Auth({ kind }) {
           }),
         );
         if (data.session) {
-          location.assign(next);
+          location.replace(next);
           return;
         }
       }
@@ -194,7 +217,9 @@ export default function Auth({ kind }) {
                 {error}
               </div>
             )}
-            {done ? (
+            {leaving ? (
+                <p role="status">You’re already signed in. Taking you there…</p>
+              ) : done ? (
               <section className="auth-done">
                 <div className="done-mark" />
                 <h1 className="auth-title">

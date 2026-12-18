@@ -50,7 +50,7 @@ export default function Profile({ user, name, purchases, refresh, isAdmin }) {
   return (
     <>
       <Heading label="Profile" title={name} />
-      {isAdmin && <Action href="/admin">Open admin panel</Action>}
+      {isAdmin && <Action href="/admin?tab=profile" className="admin-panel-button">Open admin panel</Action>}
       {location.search.includes("payment=returned") && (
         <div className="card">
           <p className="card-title">Payment status</p>

@@ -160,7 +160,8 @@ export default function Profile({ user, name, purchases, refresh, isAdmin }) {
               disabled={task.busy}
               onClick={() =>
                 task.run(async () => {
-                  await result(db.auth.signOut());
+                  await db.rpc("logout_current_device");
+                  await result(db.auth.signOut({ scope: "local" }));
                   location.assign("/");
                 })
               }

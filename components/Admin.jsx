@@ -42,6 +42,65 @@ function Field({ label, children }) {
     </label>
   );
 }
+function ChoiceList({ label, value, options, placeholder, onChange }) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((option) => option.value === value);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event) => {
+      if (!event.target.closest?.(".choice-list")) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  return (
+    <div className="field choice-list">
+      <span className="field-label">{label}</span>
+      <button
+        type="button"
+        className="input choice-list-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span>{selected?.label || placeholder}</span>
+      </button>
+      {open && (
+        <div className="choice-list-menu" role="listbox">
+          {placeholder && (
+            <button
+              type="button"
+              className="choice-list-option"
+              role="option"
+              aria-selected={!value}
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+            >
+              {placeholder}
+            </button>
+          )}
+          {options.map((option) => (
+            <button
+              type="button"
+              className="choice-list-option"
+              role="option"
+              aria-selected={option.value === value}
+              key={option.value}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 const media = () => db.storage.from("course-media");
 const prefixes = { placement: "pd", communication: "cm", video: "ve" };
 function LessonEditor({ product, row, onSaved }) {
@@ -182,39 +241,33 @@ export function AdminCourses() {
   return (
     <>
       <div className="card admin-form">
-        <Field label="Course">
-          <select
-            value={product}
-            onChange={(e) => {
-              setProduct(e.target.value);
-              setId("");
+        <ChoiceList
+          label="Course"
+          value={product}
+          options={Object.entries(courses).map(([key, c]) => ({
+            value: key,
+            label: c.name,
+          }))}
+          onChange={(value) => {
+            setProduct(value);
+            setId("");
+            setNotice("");
+          }}
+        />
+        {records.data && (
+          <ChoiceList
+            label="Lesson"
+            value={id}
+            placeholder="Add a new lesson"
+            options={records.data.map((r) => ({
+              value: r.lesson_id,
+              label: r.title,
+            }))}
+            onChange={(value) => {
+              setId(value);
               setNotice("");
             }}
-          >
-            {Object.entries(courses).map(([key, c]) => (
-              <option key={key} value={key}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {records.data && (
-          <Field label="Lesson">
-            <select
-              value={id}
-              onChange={(e) => {
-                setId(e.target.value);
-                setNotice("");
-              }}
-            >
-              <option value="">Add a new lesson</option>
-              {records.data.map((r) => (
-                <option key={r.lesson_id} value={r.lesson_id}>
-                  {r.title}
-                </option>
-              ))}
-            </select>
-          </Field>
+          />
         )}
       </div>
       <Notice text={notice} />

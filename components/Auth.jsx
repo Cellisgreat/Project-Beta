@@ -82,28 +82,14 @@ export default function Auth({ kind }) {
       .catch(() => {});
     return () => controller.abort();
   }, [login, signup]);
+  const [fromAccount, setFromAccount] = useState(false);
   useEffect(() => {
-    if (!login && !signup) return;
-    let active = true;
-    async function leaveIfSignedIn() {
-      const { data } = await db.auth.getUser();
-      if (active && data?.user) {
-        setLeaving(true);
-        location.replace(
-          destination(new URLSearchParams(location.search).get("next")),
-        );
-      }
+    const parameter = new URLSearchParams(location.search);
+    if (parameter.get("loggedIn") === "yes"){
+      setFromAccount(true);
     }
-    leaveIfSignedIn();
-    const onShow = (e) => {
-      if (e.persisted) leaveIfSignedIn();
-    };
-    window.addEventListener("pageshow", onShow);
-    return () => {
-      active = false;
-      window.removeEventListener("pageshow", onShow);
-    };
-  }, [login, signup]);
+  }, [setFromAccount])
+  console.log("fromAccount:", fromAccount);
   function authUrl(page) {
     return "/" + page + "?next=" + encodeURIComponent(next);
   }
@@ -193,9 +179,7 @@ export default function Auth({ kind }) {
           <Brand />
           <div>
             <p className="auth-wordmark" aria-hidden="true">
-              Project
-              <br />
-              <span>Beta</span>
+              Project Beta
             </p>
             <blockquote className="hero-quote">
               <p>Learn from the pros.</p>
@@ -263,7 +247,7 @@ export default function Auth({ kind }) {
               <>
                 <h1 className="auth-title">{title}</h1>
                 <p className="auth-sub">{sub}</p>
-                <form className="auth-form" onSubmit={send}>
+                <form className="auth-form" onSubmit={send} noValidate>
                   {(login || signup) && (
                     <>
                       <button
@@ -395,7 +379,7 @@ export default function Auth({ kind }) {
                   ) : reset ? (
                     <a href="/forgot">Ask for a new link</a>
                   ) : (
-                    <a href={authUrl("login")}>Back to log in</a>
+                    !fromAccount && (<a href={authUrl("login")}>Back to log in</a>)
                   )}
                 </p>
               </>

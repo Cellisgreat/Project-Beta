@@ -1,5 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
-import { db, result, requireUser, readable } from "../lib/client";
+import { useRouter } from "next/router";
+import {
+  db,
+  result,
+  requireUser,
+  readable,
+  isDeviceLimitError,
+  currentDeviceLabel,
+} from "../lib/client";
 import { Brand } from "./Auth";
 import Icon from "./Icon";
 import { courseCatalog, courses } from "../lib/catalog";
@@ -85,6 +93,7 @@ export function Notice({ text }) {
   ) : null;
 }
 export default function Member({ page, View }) {
+  const router = useRouter();
   const [state, setState] = useState(null),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
@@ -95,6 +104,12 @@ export default function Member({ page, View }) {
       setError("");
       const u = await requireUser();
       if (!u || !active) return;
+      try {
+        await result(
+          db.rpc("register_device_label", { label: currentDeviceLabel() }),
+        );
+      } catch {}
+      await result(db.rpc("check_device_limit"));
       const [purchases, progress, outline, isAdmin] = await Promise.all([
         result(
           db
@@ -124,7 +139,15 @@ export default function Member({ page, View }) {
         });
     }
     load().catch((e) => {
-      if (active) setError(readable(e));
+      if (!active) return;
+      if (isDeviceLimitError(e)) {
+        location.replace(
+          "/devices?next=" +
+            encodeURIComponent(location.pathname + location.search),
+        );
+        return;
+      }
+      setError(readable(e));
     });
     const {
       data: { subscription },
@@ -152,9 +175,11 @@ export default function Member({ page, View }) {
     .map((w) => w[0])
     .join("")
     .toUpperCase();
-  const inAdmin = page === "admin" && state?.isAdmin;
+  const inAdmin = page === "admin" && state?.isAdmin !== false;
   const section = inAdmin
-    ? new URLSearchParams(location.search).get("tab") || "courses"
+    ? (router.isReady && typeof router.query.tab === "string"
+        ? router.query.tab
+        : "courses")
     : page;
   const nav = (inAdmin ? adminTabs : tabs).map(([icon, path, label]) => (
     <a

@@ -80,7 +80,7 @@ export default function Profile({ user, name, purchases, refresh, isAdmin }) {
           />
           <div className="card-actions">
             <Action disabled={task.busy}>Save changes</Action>
-            <Action quiet href="/forgot">
+            <Action quiet href="/forgot?loggedIn=yes">
               Change password
             </Action>
           </div>
@@ -161,6 +161,7 @@ export default function Profile({ user, name, purchases, refresh, isAdmin }) {
               onClick={() =>
                 task.run(async () => {
                   await result(db.auth.signOut());
+                  sessionStorage.setItem("loggedOut", "loggedOutValue");
                   location.assign("/");
                 })
               }

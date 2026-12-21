@@ -3,6 +3,20 @@ import Head from "next/head";
 import { db } from "../lib/client";
 import People from "../components/People";
 export default function Home() {
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (sessionStorage.getItem("loggedOut") == "loggedOutValue"){
+      setMessage("Successfully Logged Out");
+      sessionStorage.removeItem("loggedOut");
+    }
+  }, []);
+  useEffect(() => {
+    if (message){
+      const timer = setTimeout(() => setMessage(""), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [message]);
+  console.log("message is:", message);
   const [placementPrice, setPlacementPrice] = useState(null),
     [tile, setTile] = useState(1),
     [signedIn, setSignedIn] = useState(false),
@@ -97,7 +111,7 @@ export default function Home() {
           content="Project Beta self-paced placement, communication and video courses for college students."
         />
       </Head>
-
+      {message && <div className = "feedback" style={{ textAlign: "center"}}>{message}</div>}
       <a className="skip-link" href="#main">
         Skip to content
       </a>

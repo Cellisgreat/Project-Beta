@@ -81,6 +81,14 @@ export default function Auth({ kind }) {
       .catch(() => {});
     return () => controller.abort();
   }, [login, signup]);
+  const [fromAccount, setFromAccount] = useState(false);
+  useEffect(() => {
+    const parameter = new URLSearchParams(location.search);
+    if (parameter.get("loggedIn") === "yes"){
+      setFromAccount(true);
+    }
+  }, [setFromAccount])
+  console.log("fromAccount:", fromAccount);
   function authUrl(page) {
     return "/" + page + "?next=" + encodeURIComponent(next);
   }
@@ -170,9 +178,7 @@ export default function Auth({ kind }) {
           <Brand />
           <div>
             <p className="auth-wordmark" aria-hidden="true">
-              Project
-              <br />
-              <span>Beta</span>
+              Project Beta
             </p>
             <blockquote className="hero-quote">
               <p>Learn from the pros.</p>
@@ -238,7 +244,7 @@ export default function Auth({ kind }) {
               <>
                 <h1 className="auth-title">{title}</h1>
                 <p className="auth-sub">{sub}</p>
-                <form className="auth-form" onSubmit={send}>
+                <form className="auth-form" onSubmit={send} noValidate>
                   {(login || signup) && (
                     <>
                       <button
@@ -370,7 +376,7 @@ export default function Auth({ kind }) {
                   ) : reset ? (
                     <a href="/forgot">Ask for a new link</a>
                   ) : (
-                    <a href={authUrl("login")}>Back to log in</a>
+                    !fromAccount && (<a href={authUrl("login")}>Back to log in</a>)
                   )}
                 </p>
               </>

@@ -45,7 +45,8 @@ export default function Auth({ kind }) {
     [show, setShow] = useState(false),
     [next, setNext] = useState("/dashboard"),
     [message, setMessage] = useState(""),
-    [ready, setReady] = useState(kind !== "reset");
+    [ready, setReady] = useState(kind !== "reset"),
+    [leaving, setLeaving] = useState(false);
   const [title, sub, side, submit] = copy[kind],
     signup = kind === "signup",
     login = kind === "login",
@@ -114,7 +115,7 @@ export default function Auth({ kind }) {
     await run(async () => {
       if (login) {
         await result(db.auth.signInWithPassword({ email: address, password }));
-        location.assign(next);
+        location.replace(next);
         return;
       }
       if (signup) {
@@ -131,7 +132,7 @@ export default function Auth({ kind }) {
           }),
         );
         if (data.session) {
-          location.assign(next);
+          location.replace(next);
           return;
         }
       }
@@ -200,7 +201,9 @@ export default function Auth({ kind }) {
                 {error}
               </div>
             )}
-            {done ? (
+            {leaving ? (
+                <p role="status">You’re already signed in. Taking you there…</p>
+              ) : done ? (
               <section className="auth-done">
                 <div className="done-mark" />
                 <h1 className="auth-title">

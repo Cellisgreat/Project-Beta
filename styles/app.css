@@ -312,3 +312,35 @@ button:disabled {
     margin-top: 0.75rem;
   }
 }
+
+.admin-panel-button {
+  margin-bottom: 1.5rem;
+}
+
+:root {
+  interpolate-size: allow-keywords;
+}
+
+.tile-body {
+  display: block;
+  overflow: hidden;
+  animation: none;
+  transition:
+    height .7s var(--ease),
+    padding .7s var(--ease),
+    opacity .5s var(--ease),
+    visibility 0s;
+}
+
+.tile-body[hidden] {
+  height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    height .7s var(--ease),
+    padding .7s var(--ease),
+    opacity .3s var(--ease),
+    visibility 0s .7s;
+}

@@ -39,12 +39,14 @@ export function Action({
   children,
   quiet = false,
   small = false,
+  className: extra = "",
   ...rest
 }) {
   const className =
     "button " +
     (quiet ? "button--quiet" : "button--buy") +
-    (small ? " button--sm" : "");
+    (small ? " button--sm" : "") + 
+    (extra ? " " + extra : "");
   return href ? (
     <a href={href} className={className} {...rest}>
       {children}
@@ -152,8 +154,13 @@ export default function Member({ page, View }) {
     } = db.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") location.replace("/login");
     });
+    const onShow = (e) => {
+      if (e.persisted) load().catch(() => {});
+    };
+    window.addEventListener("pageshow", onShow);
     return () => {
       active = false;
+      window.removeEventListener("pageshow", onShow);
       subscription.unsubscribe();
     };
   }, [revision, page]);
@@ -177,7 +184,7 @@ export default function Member({ page, View }) {
   const nav = (inAdmin ? adminTabs : tabs).map(([icon, path, label]) => (
     <a
       key={path}
-      href={inAdmin && path !== "profile" ? "/admin?tab=" + path : "/" + path}
+      href={inAdmin ? "/admin?tab=" + path : "/" + path}
       aria-current={
         (section === "course" ? "courses" : section) === path
           ? "page"
@@ -203,7 +210,9 @@ export default function Member({ page, View }) {
             {nav}
           </nav>
           <div className="app-user">
-            <span className="avatar">{avatar}</span>
+            <a className="avatar-link" href={inAdmin ? "/admin?tab=profile" : "/profile"} aria-label="Your profile">
+              <span className="avatar">{avatar}</span>
+            </a>
             <span>
               <strong>{name}</strong>
               <small>{state?.user.email}</small>
@@ -212,7 +221,7 @@ export default function Member({ page, View }) {
         </aside>
         <header className="app-topbar band-dark">
           <Brand />
-          <a className="avatar-link" href="/profile" aria-label="Your profile">
+          <a className="avatar-link" href={inAdmin ? "/admin?tab=profile" : "/profile"} aria-label="Your profile">
             <span className="avatar">{avatar}</span>
           </a>
         </header>

@@ -18,7 +18,7 @@ export default function Home() {
   }, [message]);
   console.log("message is:", message);
   const [placementPrice, setPlacementPrice] = useState(null),
-    [tile, setTile] = useState(1),
+    [tile, setTile] = useState(0),
     [signedIn, setSignedIn] = useState(false),
     [videoReady, setReady] = useState(false),
     [paused, setPaused] = useState(true);
@@ -302,7 +302,7 @@ export default function Home() {
                     className="tile-toggle"
                     type="button"
                     aria-expanded={tile === 1}
-                    onClick={() => choose(1)}
+                    onClick={() => (tile === 1) ? choose(0) : choose(1)}
                     aria-controls="tile-1-body"
                     id="tile-1-btn"
                   >
@@ -407,7 +407,7 @@ export default function Home() {
                     className="tile-toggle"
                     type="button"
                     aria-expanded={tile === 2}
-                    onClick={() => choose(2)}
+                    onClick={() => (tile === 2) ? choose(0) : choose(2)}
                     aria-controls="tile-2-body"
                     id="tile-2-btn"
                   >
@@ -501,7 +501,7 @@ export default function Home() {
                     className="tile-toggle"
                     type="button"
                     aria-expanded={tile === 3}
-                    onClick={() => choose(3)}
+                    onClick={() => (tile === 3) ? choose(0) : choose(3)}
                     aria-controls="tile-3-body"
                     id="tile-3-btn"
                   >

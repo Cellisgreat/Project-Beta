@@ -50,7 +50,7 @@ export default function Profile({ user, name, purchases, refresh, isAdmin }) {
   return (
     <>
       <Heading label="Profile" title={name} />
-      {isAdmin && <Action href="/admin?tab=profile" className="admin-panel-button">Open admin panel</Action>}
+      {isAdmin && <Action href="/admin">Open admin panel</Action>}
       {location.search.includes("payment=returned") && (
         <div className="card">
           <p className="card-title">Payment status</p>
@@ -80,7 +80,7 @@ export default function Profile({ user, name, purchases, refresh, isAdmin }) {
           />
           <div className="card-actions">
             <Action disabled={task.busy}>Save changes</Action>
-            <Action quiet href="/forgot?loggedIn=yes">
+            <Action quiet href="/forgot">
               Change password
             </Action>
           </div>
@@ -161,7 +161,6 @@ export default function Profile({ user, name, purchases, refresh, isAdmin }) {
               onClick={() =>
                 task.run(async () => {
                   await result(db.auth.signOut());
-                  sessionStorage.setItem("loggedOut", "loggedOutValue");
                   location.assign("/");
                 })
               }

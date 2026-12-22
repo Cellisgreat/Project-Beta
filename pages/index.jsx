@@ -3,22 +3,8 @@ import Head from "next/head";
 import { db } from "../lib/client";
 import People from "../components/People";
 export default function Home() {
-  const [message, setMessage] = useState("");
-  useEffect(() => {
-    if (sessionStorage.getItem("loggedOut") == "loggedOutValue"){
-      setMessage("Successfully Logged Out");
-      sessionStorage.removeItem("loggedOut");
-    }
-  }, []);
-  useEffect(() => {
-    if (message){
-      const timer = setTimeout(() => setMessage(""), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [message]);
-  console.log("message is:", message);
   const [placementPrice, setPlacementPrice] = useState(null),
-    [tile, setTile] = useState(0),
+    [tile, setTile] = useState(1),
     [signedIn, setSignedIn] = useState(false),
     [videoReady, setReady] = useState(false),
     [paused, setPaused] = useState(true);
@@ -111,7 +97,7 @@ export default function Home() {
           content="Project Beta self-paced placement, communication and video courses for college students."
         />
       </Head>
-      {message && <div className = "feedback" style={{ textAlign: "center"}}>{message}</div>}
+
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -302,7 +288,7 @@ export default function Home() {
                     className="tile-toggle"
                     type="button"
                     aria-expanded={tile === 1}
-                    onClick={() => (tile === 1) ? choose(0) : choose(1)}
+                    onClick={() => choose(1)}
                     aria-controls="tile-1-body"
                     id="tile-1-btn"
                   >
@@ -407,7 +393,7 @@ export default function Home() {
                     className="tile-toggle"
                     type="button"
                     aria-expanded={tile === 2}
-                    onClick={() => (tile === 2) ? choose(0) : choose(2)}
+                    onClick={() => choose(2)}
                     aria-controls="tile-2-body"
                     id="tile-2-btn"
                   >
@@ -501,7 +487,7 @@ export default function Home() {
                     className="tile-toggle"
                     type="button"
                     aria-expanded={tile === 3}
-                    onClick={() => (tile === 3) ? choose(0) : choose(3)}
+                    onClick={() => choose(3)}
                     aria-controls="tile-3-body"
                     id="tile-3-btn"
                   >

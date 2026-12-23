@@ -20,6 +20,14 @@ button:disabled {
   margin-inline: auto;
   padding: clamp(1.5rem, 6vw, 5rem) 1.25rem;
 }
+.utility button.crumb {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
 .utility .card,
 .quiz .card {
   margin-block: 1rem;

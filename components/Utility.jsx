@@ -207,9 +207,19 @@ export default function Utility({ kind }) {
           <Notice text={task.notice} />
         </div>
       )}
-      <a className="crumb" href="/">
-        ← Back to Project Beta
-      </a>
+      <button
+        type="button"
+        className="crumb"
+        onClick={() => {
+          if (window.navigation?.canGoBack ?? window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.location.replace("/");
+          }
+        }}
+      >
+        ← Back
+      </button>
     </main>
   );
 }

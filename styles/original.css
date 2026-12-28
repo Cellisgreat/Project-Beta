@@ -1842,6 +1842,10 @@ color: var(--fg);  transition: transform .35s var(--ease), color .25s var(--ease
 /* Show tick when selected */
 .quiz .test-option__radio:checked {
   background-image: url("/tick.png");
+  background-size: 120% 120%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: var(--buy);
   border-color: #555;
 }
 

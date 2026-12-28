@@ -320,7 +320,7 @@ const blankQuestion = () => ({
   correct: 0,
   imageFile: null,
   imagePreview: "",
-  image_path: null,
+  imageRemoved: false,
 });
 
 function fileToDataUrl(file) {
@@ -332,23 +332,50 @@ function fileToDataUrl(file) {
   });
 }
 
-function imageExtension(file) {
-  const fromName = file?.name?.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
-  if (fromName && /^[a-z0-9]{1,8}$/.test(fromName)) return fromName;
-  const fromType = file?.type?.split("/")[1]?.toLowerCase();
-  return fromType === "jpeg" ? "jpg" : fromType || "png";
+// Question images use deterministic Storage names instead of a database
+// image_path column. This keeps the existing practice_questions schema intact.
+function questionImageFolder(testId) {
+  return `practice-tests/${testId}`;
 }
 
-async function uploadQuestionImage(testId, file) {
-  const extension = imageExtension(file);
-  const path = `practice-tests/${testId}/${crypto.randomUUID()}.${extension}`;
+function questionImagePath(testId, questionIndex) {
+  return `${questionImageFolder(testId)}/question-${questionIndex}`;
+}
+
+async function uploadQuestionImage(testId, questionIndex, file) {
+  const path = questionImagePath(testId, questionIndex);
   await result(
     media().upload(path, file, {
       contentType: file.type || "image/png",
-      upsert: false,
+      upsert: true,
     }),
   );
-  return path;
+}
+
+async function clearQuestionImages(testId) {
+  const folder = questionImageFolder(testId);
+  const files = await result(media().list(folder, { limit: 100 }));
+
+  const paths = (files || [])
+    .filter((file) => file?.name && file.id != null)
+    .map((file) => `${folder}/${file.name}`);
+
+  if (paths.length) {
+    await result(media().remove(paths));
+  }
+}
+
+async function syncQuestionImages(testId, questions) {
+  // Draft edits can add/remove/reorder questions. Clear this test's old image
+  // objects, then write each retained image to its new question index.
+  await clearQuestionImages(testId);
+
+  for (let index = 0; index < questions.length; index += 1) {
+    const file = questions[index].imageFile;
+    if (file) {
+      await uploadQuestionImage(testId, index, file);
+    }
+  }
 }
 
 function TestEditor({ test, initial, onSaved }) {
@@ -421,7 +448,7 @@ function TestEditor({ test, initial, onSaved }) {
             ...q,
             imageFile: null,
             imagePreview: "",
-            image_path: null,
+            imageRemoved: false,
           })),
         );
         setImportFeedback({
@@ -446,39 +473,53 @@ function TestEditor({ test, initial, onSaved }) {
     e.preventDefault();
     setImportFeedback(null);
     const release = e.nativeEvent.submitter?.value === "release";
+
     task.run(async () => {
+      const questionsToSave = questions.map(
+        ({ imageFile, imagePreview, imageRemoved, ...question }) =>
+          question,
+      );
+
+      // Save as a draft first to obtain the test ID before syncing image files.
+      // This also ensures a test is not published if image upload fails.
+      const requestedId = test?.id ?? savedTestId ?? null;
       const savedId = await result(
         db.rpc("admin_save_test", {
-          test_number: test?.id ?? savedTestId ?? null,
+          test_number: requestedId,
           test_title: title,
-          questions: questions.map(({ imageFile, imagePreview, image_path, ...q }) => q),
-          release,
+          questions: questionsToSave,
+          release: false,
         }),
       );
-      const testId = test?.id ?? savedTestId ?? savedId;
+
+      const testId = requestedId ?? savedId;
       if (testId == null) {
-        throw Error("The test was saved, but its ID was not returned. Refresh the page and check the test list.");
+        throw Error(
+          "The test was saved, but its ID was not returned. Refresh the page and check the test list.",
+        );
       }
 
       setSavedTestId(testId);
 
-      // Images are stored separately from the existing question JSON so the
-      // current admin_save_test and save_test database functions remain intact.
-      for (let index = 0; index < questions.length; index += 1) {
-        const question = questions[index];
-        const imagePath = question.imageFile
-          ? await uploadQuestionImage(testId, question.imageFile)
-          : question.image_path || "";
+      // Images are stored at:
+      // practice-tests/<testId>/question-<zero-based-index>
+      // No public.practice_questions.image_path column is needed.
+      await syncQuestionImages(testId, questions);
+
+      // Publish only after images have been uploaded successfully.
+      if (release) {
         await result(
-          db.rpc("admin_set_question_image", {
-            test_number: String(testId),
-            question_index: index,
-            image_storage_path: imagePath,
+          db.rpc("admin_save_test", {
+            test_number: testId,
+            test_title: title,
+            questions: questionsToSave,
+            release: true,
           }),
         );
       }
 
       onSaved(testId, release);
+      return release ? "Test published successfully." : "Draft saved successfully.";
     });
   }
 
@@ -578,7 +619,7 @@ Answer
                 onChange={(e) => change(i, { prompt: e.target.value })}
               />
             </Field>
-            {(q.imagePreview || q.image_path) && (
+            {Boolean(q.imagePreview) && (
               <div className="admin-question-image">
                 <img
                   src={q.imagePreview}
@@ -594,7 +635,7 @@ Answer
                       change(i, {
                         imageFile: null,
                         imagePreview: "",
-                        image_path: null,
+                        imageRemoved: true,
                       })
                     }
                   >
@@ -604,7 +645,7 @@ Answer
               </div>
             )}
             {!test?.published && (
-              <Field label={q.image_path || q.imageFile ? "Replace question image" : "Question image (optional)"}>
+              <Field label={q.imageFile ? "Replace question image" : "Question image (optional)"}>
                 <input
                   type="file"
                   accept="image/*"
@@ -614,7 +655,7 @@ Answer
                     if (!file) return;
                     try {
                       const imagePreview = await fileToDataUrl(file);
-                      change(i, { imageFile: file, imagePreview, image_path: null });
+                      change(i, { imageFile: file, imagePreview, imageRemoved: false });
                     } catch (error) {
                       task.run(async () => { throw error; });
                     }
@@ -694,46 +735,50 @@ function SelectedTest({ test, onSaved }) {
   const records = useRecords(
     async () => {
       if (!test) return [];
-      const [questions, mediaRows] = await Promise.all([
-        result(db.rpc("admin_test_questions", { test_number: test.id })),
-        result(
-          db
-            .from("practice_questions")
-            .select("image_path")
-            .eq("test_id", test.id)
-            .order("id"),
-        ),
-      ]);
+
+      const questions = await result(
+        db.rpc("admin_test_questions", { test_number: test.id }),
+      );
+
       return Promise.all(
         questions.map(async (question, index) => {
-          const imagePath = question.image_path || mediaRows[index]?.image_path || null;
-          const imagePreview = imagePath
-            ? (
-                await result(
-                  media().createSignedUrl(imagePath, 7200),
-                )
-              ).signedUrl
-            : "";
+          let imageFile = null;
+          let imagePreview = "";
+
+          // Legacy tests without an image simply have no object at this path.
+          // Download saved images as Blobs so they survive later draft edits,
+          // question removal, and reordering.
+          try {
+            const path = questionImagePath(test.id, index);
+            imageFile = await result(media().download(path));
+            imagePreview = await fileToDataUrl(imageFile);
+          } catch {
+            imageFile = null;
+            imagePreview = "";
+          }
+
           return {
             ...question,
-            image_path: imagePath,
+            imageFile,
             imagePreview,
-            imageFile: null,
+            imageRemoved: false,
           };
         }),
       );
     },
     [test?.id],
   );
+
   return records.data ? (
     <TestEditor test={test} initial={records.data} onSaved={onSaved} />
   ) : (
     <Loading records={records} />
   );
 }
+
 export function AdminTests() {
   const [id, setId] = useState(""),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState({ text: "", type: "" });
   const records = useRecords(
     () =>
       result(
@@ -750,7 +795,7 @@ export function AdminTests() {
             value={id}
             onChange={(e) => {
               setId(e.target.value);
-              setNotice("");
+              setNotice({ text: "", type: "" });
             }}
           >
             <option value="">Create a test</option>
@@ -762,17 +807,18 @@ export function AdminTests() {
           </select>
         </Field>
       </div>
-      <Notice text={notice} />
+      <Notice text={notice.text} type={notice.type} />
       <SelectedTest
         key={id}
         test={records.data.find((t) => String(t.id) === id)}
         onSaved={(saved, live) => {
           setId(String(saved));
-          setNotice(
-            live
+          setNotice({
+            text: live
               ? "Test released to Placement Decoded members."
               : "Draft saved.",
-          );
+            type: "success",
+          });
           records.reload();
         }}
       />

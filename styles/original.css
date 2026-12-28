@@ -839,6 +839,7 @@ color: var(--fg);  transition: transform .35s var(--ease), color .25s var(--ease
   color: var(--bg) !important ;
   background-color: var(--fg);
 }
+.faq summary:hover::after { background: var(--fg); color: var(--bg); }
 .faq details > p, .faq details > dl { padding: 0 0 1.5rem; max-width: 42rem; color: var(--fg-2); text-wrap: pretty; }
 .terms dt { color: var(--fg); font-weight: 600; margin-top: .75rem; }
 .terms dt:first-child { margin-top: 0; }

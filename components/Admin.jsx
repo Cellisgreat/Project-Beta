@@ -412,53 +412,7 @@ function TestEditor({ test, initial, onSaved }) {
         return;
       }
 
-      if (/\.json$/i.test(file.name)) {
-        let data;
-        try {
-          data = JSON.parse(await file.text());
-        } catch {
-          throw new Error("The JSON file is not valid. Check its quotes, commas and brackets, then try again.");
-        }
-
-        if (
-          !data ||
-          typeof data.title !== "string" ||
-          !Array.isArray(data.questions) ||
-          !data.questions.length ||
-          data.questions.length > 100 ||
-          data.questions.some(
-            (q) =>
-              !q ||
-              typeof q.prompt !== "string" ||
-              !q.prompt.trim() ||
-              !Array.isArray(q.options) ||
-              q.options.length !== 4 ||
-              q.options.some((value) => typeof value !== "string" || !value.trim()) ||
-              !Number.isInteger(q.correct) ||
-              q.correct < 0 ||
-              q.correct > 3,
-          )
-        ) {
-          throw new Error("The JSON format is incorrect. Every question needs a prompt, exactly four non-empty options, and a correct value from 0 to 3.");
-        }
-
-        setTitle(data.title);
-        setQuestions(
-          data.questions.map((q) => ({
-            ...q,
-            imageFile: null,
-            imagePreview: "",
-            imageRemoved: false,
-          })),
-        );
-        setImportFeedback({
-          type: "success",
-          text: "Imported from JSON. Review the questions before saving.",
-        });
-        return;
-      }
-
-      throw new Error("Choose a .docx Word document or a .json file.");
+      throw new Error("Choose a .docx Word document file.");
     } catch (error) {
       setImportFeedback({
         type: "error",
@@ -531,10 +485,10 @@ function TestEditor({ test, initial, onSaved }) {
         </legend>
         {!test?.published && (
           <>
-            <Field label="Import test from Word (.docx) or JSON">
+            <Field label="Import test from Word (.docx)">
               <input
                 type="file"
-                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.json,application/json"
+                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 disabled={task.busy || importBusy}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -577,26 +531,6 @@ Answer
                 Blank lines are ignored. The answer number 1–4 is converted to
                 the internal option index 0–3.
               </p>
-            </details>
-            <details>
-              <summary>JSON file format</summary>
-              <pre>
-                {JSON.stringify(
-                  {
-                    title: "Sample test",
-                    questions: [
-                      {
-                        prompt: "What is 2 + 2?",
-                        options: ["2", "3", "4", "5"],
-                        correct: 2,
-                      },
-                    ],
-                  },
-                  null,
-                  2,
-                )}
-              </pre>
-              <p>Use 0 for the first correct option, through 3 for the fourth.</p>
             </details>
           </>
         )}

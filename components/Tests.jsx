@@ -28,10 +28,21 @@ export default function Tests({ owned, user }) {
             )
           : [],
       ]);
+      const questionsWithImages = await Promise.all(
+        qs.map(async (question) => {
+          if (!question.image_path) return { ...question, imageUrl: "" };
+          const signed = await result(
+            db.storage
+              .from("course-media")
+              .createSignedUrl(question.image_path, 7200),
+          );
+          return { ...question, imageUrl: signed.signedUrl };
+        }),
+      );
       if (active) {
         setTests(ts);
         setAttempts(as);
-        setQuestions(qs);
+        setQuestions(questionsWithImages);
         setAnswers(as.find((a) => a.test_id === selected)?.answers || {});
         setErr("");
       }
@@ -103,6 +114,20 @@ export default function Tests({ owned, user }) {
                   <legend>
                     {i + 1}. {q.prompt}
                   </legend>
+                  {q.imageUrl && (
+                    <img
+                      src={q.imageUrl}
+                      alt={`Image for question ${i + 1}`}
+                      loading="lazy"
+                      style={{
+                        display: "block",
+                        maxWidth: "100%",
+                        maxHeight: 420,
+                        objectFit: "contain",
+                        margin: "0.75rem 0 1rem",
+                      }}
+                    />
+                  )}
                   {q.options.map((text, n) => (
                     <label key={n}>
                       <input

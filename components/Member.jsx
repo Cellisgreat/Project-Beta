@@ -60,27 +60,68 @@ export function Empty({ icon = "lock", title, children }) {
 }
 export function useTask() {
   const [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [noticeType, setNoticeType] = useState("");
+
+  function clear() {
+    setNotice("");
+    setNoticeType("");
+  }
+
   async function run(fn) {
     if (busy) return;
     setBusy(true);
-    setNotice("");
+    clear();
     try {
-      setNotice((await fn()) || "");
-    } catch (e) {
-      setNotice(readable(e));
+      const message = (await fn()) || "";
+      setNotice(message);
+      setNoticeType(message ? "success" : "");
+    } catch (error) {
+      setNotice(readable(error));
+      setNoticeType("error");
     } finally {
       setBusy(false);
     }
   }
-  return { run, busy, notice };
+
+  return { run, busy, notice, noticeType, clear };
 }
-export function Notice({ text }) {
-  return text ? (
-    <p className="feedback" role="status">
+
+export function Notice({ text, type }) {
+  if (!text) return null;
+
+  const isError = type === "error";
+  const isSuccess = type === "success";
+  const style = isError
+    ? {
+        color: "#991b1b",
+        background: "#fef2f2",
+        border: "1px solid #fecaca",
+        borderRadius: "10px",
+        padding: "12px 16px",
+        lineHeight: 1.5,
+      }
+    : isSuccess
+      ? {
+          color: "#166534",
+          background: "#f0fdf4",
+          border: "1px solid #bbf7d0",
+          borderRadius: "10px",
+          padding: "12px 16px",
+          lineHeight: 1.5,
+        }
+      : undefined;
+
+  return (
+    <p
+      className={"feedback" + (isError ? " feedback--error" : isSuccess ? " feedback--success" : "")}
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
+      style={style}
+    >
       {text}
     </p>
-  ) : null;
+  );
 }
 export default function Member({ page, View }) {
   const [state, setState] = useState(null),

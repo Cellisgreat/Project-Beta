@@ -1,5 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
-import { db, result, requireUser, readable } from "../lib/client";
+import { useRouter } from "next/router";
+import {
+  db,
+  result,
+  requireUser,
+  readable,
+  isDeviceLimitError,
+  currentDeviceLabel,
+} from "../lib/client";
 import { Brand } from "./Auth";
 import Icon from "./Icon";
 import { courseCatalog, courses } from "../lib/catalog";
@@ -31,12 +39,14 @@ export function Action({
   children,
   quiet = false,
   small = false,
+  className: extra = "",
   ...rest
 }) {
   const className =
     "button " +
     (quiet ? "button--quiet" : "button--buy") +
-    (small ? " button--sm" : "");
+    (small ? " button--sm" : "") + 
+    (extra ? " " + extra : "");
   return href ? (
     <a href={href} className={className} {...rest}>
       {children}
@@ -124,6 +134,7 @@ export function Notice({ text, type }) {
   );
 }
 export default function Member({ page, View }) {
+  const router = useRouter();
   const [state, setState] = useState(null),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
@@ -134,6 +145,12 @@ export default function Member({ page, View }) {
       setError("");
       const u = await requireUser();
       if (!u || !active) return;
+      try {
+        await result(
+          db.rpc("register_device_label", { label: currentDeviceLabel() }),
+        );
+      } catch {}
+      await result(db.rpc("check_device_limit"));
       const [purchases, progress, outline, isAdmin] = await Promise.all([
         result(
           db
@@ -163,15 +180,28 @@ export default function Member({ page, View }) {
         });
     }
     load().catch((e) => {
-      if (active) setError(readable(e));
+      if (!active) return;
+      if (isDeviceLimitError(e)) {
+        location.replace(
+          "/devices?next=" +
+            encodeURIComponent(location.pathname + location.search),
+        );
+        return;
+      }
+      setError(readable(e));
     });
     const {
       data: { subscription },
     } = db.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") location.replace("/login");
     });
+    const onShow = (e) => {
+      if (e.persisted) load().catch(() => {});
+    };
+    window.addEventListener("pageshow", onShow);
     return () => {
       active = false;
+      window.removeEventListener("pageshow", onShow);
       subscription.unsubscribe();
     };
   }, [revision, page]);
@@ -186,14 +216,22 @@ export default function Member({ page, View }) {
     .map((w) => w[0])
     .join("")
     .toUpperCase();
+  const avatarUrl = state?.user.user_metadata?.avatar_url;
+  const avatarNode = avatarUrl ? (
+    <img className="avatar avatar--img" src={avatarUrl} alt={name} />
+  ) : (
+    <span className="avatar">{avatar}</span>
+  );
   const inAdmin = page === "admin" && state?.isAdmin;
   const section = inAdmin
-    ? new URLSearchParams(location.search).get("tab") || "courses"
+    ? (router.isReady && typeof router.query.tab === "string"
+        ? router.query.tab
+        : "courses")
     : page;
   const nav = (inAdmin ? adminTabs : tabs).map(([icon, path, label]) => (
     <a
       key={path}
-      href={inAdmin && path !== "profile" ? "/admin?tab=" + path : "/" + path}
+      href={inAdmin ? "/admin?tab=" + path : "/" + path}
       aria-current={
         (section === "course" ? "courses" : section) === path
           ? "page"
@@ -219,7 +257,9 @@ export default function Member({ page, View }) {
             {nav}
           </nav>
           <div className="app-user">
-            <span className="avatar">{avatar}</span>
+            <a className="avatar-link" href={inAdmin ? "/admin?tab=profile" : "/profile"} aria-label="Your profile">
+              <span className="avatar">{avatar}</span>
+            </a>
             <span>
               <strong>{name}</strong>
               <small>{state?.user.email}</small>
@@ -228,8 +268,12 @@ export default function Member({ page, View }) {
         </aside>
         <header className="app-topbar band-dark">
           <Brand />
-          <a className="avatar-link" href="/profile" aria-label="Your profile">
-            <span className="avatar">{avatar}</span>
+          <a
+            className="avatar-link"
+            href={inAdmin ? "/admin?tab=profile" : "/profile"}
+            aria-label="Your profile"
+          >
+            {avatarNode}
           </a>
         </header>
         <main id="main" className="app-main" tabIndex="-1">

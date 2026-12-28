@@ -828,7 +828,9 @@ a { color: inherit; }
   font-size: 1.125rem;
   line-height: 1;
   transition: transform .35s var(--ease);
+  transition: transform .45s var(--ease), background-color .3s ease, color .3s ease;
 }
+.faq summary:hover::after { background: var(--fg); color: var(--bg); }
 .faq details[open] summary::after { transform: rotate(45deg); }
 .faq details > p, .faq details > dl { padding: 0 0 1.5rem; max-width: 42rem; color: var(--fg-2); text-wrap: pretty; }
 .terms dt { color: var(--fg); font-weight: 600; margin-top: .75rem; }
@@ -1380,7 +1382,7 @@ a { color: inherit; }
   min-width: 0;
 }
 .card-title { font-size: 1.375rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
-.card-meta { font-size: .9375rem; color: var(--fg-2); }
+.card-meta { font-size: .9375rem; color: var(--fg-2); margin-top: 0.5rem; margin-bottom: 0.5rem;}
 .card-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: auto; padding-top: .5rem; }
 .cards { display: grid; gap: 1rem; }
 @media (min-width: 44rem) { .cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cards--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1446,7 +1448,7 @@ a { color: inherit; }
 }
 .row-main { min-width: 0; display: grid; gap: .25rem; }
 .row-title { font-weight: 600; letter-spacing: -.01em; }
-.row-meta { font-size: .875rem; color: var(--fg-2); }
+.row-meta { font-size: .875rem; color: var(--fg-2); display: flex; align-items: center;}
 .row-end { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 @media (min-width: 40rem) {
   .row { grid-template-columns: auto minmax(0, 1fr) auto; }

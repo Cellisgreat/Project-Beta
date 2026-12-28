@@ -1,0 +1,13 @@
+[33m71fe163[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mcorrecting-branch[m[33m, [m[1;31morigin/correcting-branch[m[33m)[m HEAD@{0}: checkout: moving from correcting-branch to correcting-branch
+[33m71fe163[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mcorrecting-branch[m[33m, [m[1;31morigin/correcting-branch[m[33m)[m HEAD@{1}: checkout: moving from 71fe16398620d5846c0f9b5ee53dfedede2a64f1 to correcting-branch
+[33m71fe163[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mcorrecting-branch[m[33m, [m[1;31morigin/correcting-branch[m[33m)[m HEAD@{2}: checkout: moving from correcting-branch to 71fe16398620d5846c0f9b5ee53dfedede2a64f1
+[33m71fe163[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mcorrecting-branch[m[33m, [m[1;31morigin/correcting-branch[m[33m)[m HEAD@{3}: pull --tags origin correcting-branch: Fast-forward
+[33m22cd4c8[m HEAD@{4}: commit (cherry-pick): correcting changes to reflect changes on vercel
+[33m541aec4[m HEAD@{5}: cherry-pick: Revert "feat: add Utility component and corresponding styles for course checkout and waitlist"
+[33ma5f52a9[m HEAD@{6}: cherry-pick: feat: add Utility component and corresponding styles for course checkout and waitlist
+[33m6ed7052[m HEAD@{7}: reset: moving to 6ed7052e93bc11338a2d2903308cbc8995822449
+[33m6ed7052[m HEAD@{8}: checkout: moving from correcting-branch to correcting-branch
+[33m6ed7052[m HEAD@{9}: checkout: moving from 6ed7052e93bc11338a2d2903308cbc8995822449 to correcting-branch
+[33m6ed7052[m HEAD@{10}: checkout: moving from master to 6ed7052e93bc11338a2d2903308cbc8995822449
+[33m572f533[m[33m ([m[1;32mmaster[m[33m)[m HEAD@{11}: pull --tags origin master: Fast-forward
+[33m060be2f[m HEAD@{12}: clone: from https://github.com/SakshamBorkar/Project-Beta

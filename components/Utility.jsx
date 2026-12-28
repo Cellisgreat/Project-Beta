@@ -97,7 +97,7 @@ export default function Utility({ kind }) {
   return (
     <main className="utility">
       <Brand />
-      <Heading label="Project Beta" title={titles[kind]} />
+      <Heading label={titles[kind]} title={titles[kind]} />
       {error ? (
         <div className="card">
           <Notice text={error} />
@@ -207,7 +207,16 @@ export default function Utility({ kind }) {
           <Notice text={task.notice} />
         </div>
       )}
-      <a className="crumb" href="/">
+      <a
+        className="crumb"
+        href="/"
+        onClick={(e) => {
+          if (window.history.length > 1) {
+            e.preventDefault();
+            window.history.back();
+          }
+        }}
+      >
         ← Back to Project Beta
       </a>
     </main>

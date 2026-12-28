@@ -1,7 +1,8 @@
 import { cloneElement, useEffect, useState } from "react";
 import { db, result, readable } from "../lib/client";
 import { courses, lessons, products } from "../lib/catalog";
-import { Action, Notice, useTask } from "./Member";
+import { Heading, Action, useTask, Notice } from "./Member";
+import { Field as AuthField} from "./Auth";
 import { parseDocxQuestions } from "../lib/docx-question-importer";
 
 function useRecords(load, dependencies) {
@@ -41,6 +42,65 @@ function Field({ label, children }) {
       <span className="field-label">{label}</span>
       {cloneElement(children, { className: "input" })}
     </label>
+  );
+}
+function ChoiceList({ label, value, options, placeholder, onChange }) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((option) => option.value === value);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event) => {
+      if (!event.target.closest?.(".choice-list")) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  return (
+    <div className="field choice-list">
+      <span className="field-label">{label}</span>
+      <button
+        type="button"
+        className="input choice-list-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span>{selected?.label || placeholder}</span>
+      </button>
+      {open && (
+        <div className="choice-list-menu" role="listbox">
+          {placeholder && (
+            <button
+              type="button"
+              className="choice-list-option"
+              role="option"
+              aria-selected={!value}
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+            >
+              {placeholder}
+            </button>
+          )}
+          {options.map((option) => (
+            <button
+              type="button"
+              className="choice-list-option"
+              role="option"
+              aria-selected={option.value === value}
+              key={option.value}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -206,39 +266,33 @@ export function AdminCourses() {
   return (
     <>
       <div className="card admin-form">
-        <Field label="Course">
-          <select
-            value={product}
-            onChange={(e) => {
-              setProduct(e.target.value);
-              setId("");
+        <ChoiceList
+          label="Course"
+          value={product}
+          options={Object.entries(courses).map(([key, c]) => ({
+            value: key,
+            label: c.name,
+          }))}
+          onChange={(value) => {
+            setProduct(value);
+            setId("");
+            setNotice("");
+          }}
+        />
+        {records.data && (
+          <ChoiceList
+            label="Lesson"
+            value={id}
+            placeholder="Add a new lesson"
+            options={records.data.map((r) => ({
+              value: r.lesson_id,
+              label: r.title,
+            }))}
+            onChange={(value) => {
+              setId(value);
               setNotice("");
             }}
-          >
-            {Object.entries(courses).map(([key, c]) => (
-              <option key={key} value={key}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {records.data && (
-          <Field label="Lesson">
-            <select
-              value={id}
-              onChange={(e) => {
-                setId(e.target.value);
-                setNotice("");
-              }}
-            >
-              <option value="">Add a new lesson</option>
-              {records.data.map((r) => (
-                <option key={r.lesson_id} value={r.lesson_id}>
-                  {r.title}
-                </option>
-              ))}
-            </select>
-          </Field>
+          />
         )}
       </div>
       <Notice text={notice} />
@@ -766,8 +820,12 @@ function AccessGrant({ member, reload }) {
   );
 }
 export function AdminDirectory({ buyers }) {
-  const [search, setSearch] = useState(""),
-    [page, setPage] = useState(0);
+  const [query, setQuery] = useState(""),
+    [search, setSearch] = useState(""),
+    [page, setPage] = useState(0),
+    [open, setOpen] = useState({});
+  const toggle = (id) =>
+    setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
   const records = useRecords(
     () =>
       result(
@@ -786,48 +844,122 @@ export function AdminDirectory({ buyers }) {
         onSubmit={(e) => {
           e.preventDefault();
           setPage(0);
-          setSearch(new FormData(e.currentTarget).get("search").trim());
+          setSearch(query.trim());
         }}
       >
         <Field label="Find by email">
-          <input type="search" name="search" placeholder="Email address" />
+          <input
+            type="search"
+            name="search"
+            placeholder="Email address"
+            value={query}
+            onChange={(e) => {
+              const next = e.target.value;
+              setQuery(next);
+              if (!next.trim() && search) {
+                setPage(0);
+                setSearch("");
+              }
+            }}
+          />
         </Field>
         <Action small>Search</Action>
       </form>
       {records.data ? (
         <>
-          <div className="admin-list">
-            {records.data.slice(0, 25).map((m) => (
-              <article className="card" key={m.user_id}>
-                <h2 className="card-title">
-                  {m.email || "Account without email"}
-                </h2>
-                <p className="row-meta">
-                  Joined {new Date(m.joined_at).toLocaleDateString("en-IN")}
-                </p>
-                {m.purchases.map((p) => (
-                  <div className="admin-purchase" key={p.product}>
-                    <strong>{products[p.product]}</strong>
-                    <span>{new Date(p.date).toLocaleDateString("en-IN")}</span>
-                    <span>
-                      {p.order_total != null
-                        ? (products[p.sku] || p.sku) +
-                          " order · ₹" +
-                          p.order_total / 100
-                        : p.amount != null
-                          ? "₹" + p.amount
-                          : "Manual access"}
-                    </span>
-                    {p.reference && <small>{p.reference}</small>}
-                  </div>
-                ))}
-                {!m.purchases.length && (
-                  <p className="card-meta">No course access yet.</p>
-                )}
-                {!buyers && <AccessGrant member={m} reload={records.reload} />}
-              </article>
-            ))}
-          </div>
+          {records.data.length > 0 && (
+            <div className="card admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Joined</th>
+                    <th>Access</th>
+                    <th aria-label="Details" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {records.data.slice(0, 25).map((m) => {
+                    const isOpen = !!open[m.user_id];
+                    return (
+                      <tr key={m.user_id} className="admin-table-group">
+                        <td colSpan={4} className="admin-table-cell-group">
+                          <div
+                            className={`admin-table-row${isOpen ? " is-open" : ""}`}
+                          >
+                            <button
+                              type="button"
+                              className="admin-row-trigger"
+                              aria-expanded={isOpen}
+                              onClick={() => toggle(m.user_id)}
+                            >
+                              <span className="admin-row-email">
+                                {m.email || "Account without email"}
+                              </span>
+                              <span className="admin-row-joined">
+                                {new Date(m.joined_at).toLocaleDateString(
+                                  "en-IN",
+                                )}
+                              </span>
+                              <span className="admin-row-count">
+                                {m.purchases.length
+                                  ? `${m.purchases.length} ${m.purchases.length === 1 ? "item" : "items"}`
+                                  : "None"}
+                              </span>
+                              <span
+                                className="admin-row-chevron"
+                                aria-hidden="true"
+                              >
+                                ▾
+                              </span>
+                            </button>
+                          </div>
+                          {isOpen && (
+                            <div className="admin-table-detail">
+                              {m.purchases.map((p) => (
+                                <div
+                                  className="admin-purchase"
+                                  key={p.product}
+                                >
+                                  <strong>{products[p.product]}</strong>
+                                  <span>
+                                    {new Date(p.date).toLocaleDateString(
+                                      "en-IN",
+                                    )}
+                                  </span>
+                                  <span>
+                                    {p.order_total != null
+                                      ? (products[p.sku] || p.sku) +
+                                        " order · ₹" +
+                                        p.order_total / 100
+                                      : p.amount != null
+                                        ? "₹" + p.amount
+                                        : "Manual access"}
+                                  </span>
+                                  {p.reference && <small>{p.reference}</small>}
+                                </div>
+                              ))}
+                              {!m.purchases.length && (
+                                <p className="card-meta">
+                                  No course access yet.
+                                </p>
+                              )}
+                              {!buyers && (
+                                <AccessGrant
+                                  member={m}
+                                  reload={records.reload}
+                                />
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
           {!records.data.length && (
             <p role="status">No matching {buyers ? "purchases" : "users"}.</p>
           )}
@@ -854,6 +986,179 @@ export function AdminDirectory({ buyers }) {
       ) : (
         <Loading records={records} />
       )}
+    </>
+  );
+}
+
+export function AdminProfile({user, name, purchases, refresh }) {
+  const isAdmin = true;
+  const task = useTask(),
+    [receipt, setReceipt] = useState(null),
+    [confirmDelete, setConfirm] = useState(false),
+    [history, setHistory] = useState([]),
+    [err, setErr] = useState("");
+  useEffect(() => {
+    let active = true;
+    result(
+      db
+        .from("checkout_orders")
+        .select("id,sku,amount_paise,paid_at")
+        .not("paid_at", "is", null)
+        .eq("user_id", user.id),
+    )
+      .then((data) => {
+        if (active) setHistory(data);
+      })
+      .catch((e) => {
+        if (active) setErr(readable(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [user.id, purchases]);
+  return (
+    <>
+      <Heading label={name} title=""/>
+      {isAdmin && <Action href="/profile" className="admin-panel-button">Open Member panel</Action>}
+      {location.search.includes("payment=returned") && (
+        <div className="card">
+          <p className="card-title">Payment status</p>
+          <p>
+            Confirmed purchases appear below once the payment provider sends
+            confirmation.
+          </p>
+          <Action small quiet onClick={refresh}>
+            Refresh purchases
+          </Action>
+        </div>
+      )}
+      <div className="profile-grid">
+        <div className="card">
+          <p className="label">Purchases</p>
+          {!purchases.length ? (
+            <p className="card-meta">No purchases yet.</p>
+          ) : (
+            <div className="rows">
+              {purchases.map((p) => (
+                <div
+                  className="row"
+                  key={p.product}
+                  style={{ gridTemplateColumns: "1fr auto" }}
+                >
+                  <div>
+                    <p className="row-title">{products[p.product]}</p>
+                    <p className="row-meta">
+                      {p.amount_inr != null ? "₹" + p.amount_inr + " · " : ""}
+                      {new Date(p.created_at).toLocaleDateString("en-IN")}
+                    </p>
+                  </div>
+                  <Action small quiet onClick={() => setReceipt(p)}>
+                    Receipt
+                  </Action>
+                </div>
+              ))}
+            </div>
+          )}
+          <Notice text={err} />
+        </div>
+      </div>
+      {receipt && (
+        <section className="card" aria-live="polite">
+          <h2 className="card-title">Purchase record</h2>
+          {(() => {
+            const order = history.find((o) => o.id === receipt.reference);
+            return (
+              <>
+                <p>
+                  {products[order?.sku || receipt.product]} · {user.email}
+                </p>
+                <p>
+                  {order
+                    ? "Order total ₹" + order.amount_paise / 100
+                    : receipt.amount_inr != null
+                      ? "Amount ₹" + receipt.amount_inr
+                      : "Amount recorded by your course provider"}
+                </p>
+                <p className="row-meta">
+                  Reference · {receipt.reference || "Manual enrolment"} ·{" "}
+                  {new Date(receipt.created_at).toLocaleDateString("en-IN")}
+                </p>
+              </>
+            );
+          })()}
+          <div className="card-actions">
+            <Action small quiet onClick={() => print()}>
+              Print
+            </Action>
+            <Action small quiet onClick={() => setReceipt(null)}>
+              Close
+            </Action>
+          </div>
+        </section>
+      )}
+      <h2 className="section-title">Account</h2>
+      <div className="cards cards--2">
+        <div className="card">
+          <p className="card-title">Log out</p>
+          <p className="card-meta">You can log back in any time.</p>
+          <div className="card-actions">
+            <Action
+              small
+              quiet
+              disabled={task.busy}
+              onClick={() =>
+                task.run(async () => {
+                  await result(db.auth.signOut());
+                  location.assign("/");
+                })
+              }
+            >
+              Log out
+            </Action>
+          </div>
+        </div>
+        <div className="card danger-zone">
+          <p className="card-title">Delete account</p>
+          <p className="card-meta">
+            Removes your account, progress and course access. This cannot be
+            undone.
+          </p>
+          <div className="card-actions">
+            <Action quiet small onClick={() => setConfirm(true)}>
+              Delete account
+            </Action>
+          </div>
+        </div>
+      </div>
+      {confirmDelete && (
+        <form
+          className="card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const value = new FormData(e.currentTarget).get("confirm");
+            task.run(async () => {
+              if (value !== user.email)
+                throw Error("Enter your current email to confirm.");
+              await result(db.rpc("delete_my_account"));
+              await db.auth.signOut({ scope: "local" });
+              location.replace("/");
+            });
+          }}
+        >
+          <AuthField
+            id="confirm"
+            type="email"
+            label="Confirm deletion by entering your account email"
+          />
+          <div className="card-actions">
+            <Action quiet type="button" onClick={() => setConfirm(false)}>
+              Cancel
+            </Action>
+            <Action disabled={task.busy}>Permanently delete my account</Action>
+          </div>
+        </form>
+      )}
+      <Notice text={task.notice} />
     </>
   );
 }
